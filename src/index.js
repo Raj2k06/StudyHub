@@ -8,6 +8,8 @@ const pool = require('./db');
 
 const bcrypt = require('bcrypt');
 
+const jwt = require('jsonwebtoken');
+
 // server ka object banao
 const app = express();
 
@@ -56,6 +58,41 @@ app.post('/signup', async (req, res) => {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Ye email pehle se registered hai' });
     }
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+
+
+app.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ error: 'email aur password chahiye' });
+  }
+
+  try {
+    // is email ka user database se nikalo
+    const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    const user = result.rows[0];
+
+    // user nahi mila
+    if (!user) {
+      return res.status(401).json({ error: 'Email ya password galat hai' });
+    }
+
+    // dala hua password aur database ka hash match karo
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) {
+      return res.status(401).json({ error: 'Email ya password galat hai' });
+    }
+
+    // token banao (7 din tak chalega), .env ka JWT_SECRET use hota hai
+    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    res.json({ token });
+  } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
   }

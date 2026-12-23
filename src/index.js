@@ -2,7 +2,8 @@ require('dotenv').config();
 
 // express: server banane ka tool
 const express = require('express');
-
+//path: file ka address banane ka tool
+const path = require('path');
 // upar wali db.js file se pool lo
 const pool = require('./db');
 
@@ -15,6 +16,7 @@ const app = express();
 
 // aane wale data ko JSON ki tarah padhne do
 app.use(express.json());
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // jab koi /health kholega, ye chalega
 app.get('/health', async (req, res) => {

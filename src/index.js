@@ -98,6 +98,55 @@ app.post('/login', async (req, res) => {
   }
 });
 
+// saare institutes dikhao
+app.get('/institutes', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT id, name, short_name, logo_url FROM institutes ORDER BY name');
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ek institute ki branches
+app.get('/institutes/:id/branches', async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, name, short_name FROM branches WHERE institute_id = $1 ORDER BY name',
+      [req.params.id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ek branch ke subjects (semester optional)
+app.get('/branches/:id/subjects', async (req, res) => {
+  try {
+    const { semester } = req.query;
+
+    let query = 'SELECT id, semester, code, name FROM subjects WHERE branch_id = $1';
+    const params = [req.params.id];
+
+    // agar ?semester=3 diya hai to sirf wahi sem dikhao
+    if (semester) {
+      query += ' AND semester = $2';
+      params.push(semester);
+    }
+
+    query += ' ORDER BY code';
+
+    const result = await pool.query(query, params);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 
 
 

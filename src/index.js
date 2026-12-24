@@ -2,6 +2,10 @@ require('dotenv').config();
 
 // express: server banane ka tool
 const express = require('express');
+
+// auth.js se requireAuth lo
+const requireAuth = require('./auth');
+
 //path: file ka address banane ka tool
 const path = require('path');
 // upar wali db.js file se pool lo
@@ -58,7 +62,7 @@ app.post('/signup', async (req, res) => {
   } catch (err) {
     // 23505 matlab email pehle se maujood hai
     if (err.code === '23505') {
-      return res.status(409).json({ error: 'Ye email pehle se registered hai' });
+      return res.status(409).json({ error: 'Email already registered' });
     }
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -71,7 +75,7 @@ app.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   if (!email || !password) {
-    return res.status(400).json({ error: 'email aur password chahiye' });
+    return res.status(400).json({ error: 'Email and password are required' });
   }
 
   try {
@@ -81,13 +85,13 @@ app.post('/login', async (req, res) => {
 
     // user nahi mila
     if (!user) {
-      return res.status(401).json({ error: 'Email ya password galat hai' });
+      return res.status(401).json({ error: 'Email or password is incorrect' });
     }
 
     // dala hua password aur database ka hash match karo
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) {
-      return res.status(401).json({ error: 'Email ya password galat hai' });
+      return res.status(401).json({ error: 'Email or password is incorrect' });
     }
 
     // token banao (7 din tak chalega), .env ka JWT_SECRET use hota hai
@@ -100,7 +104,7 @@ app.post('/login', async (req, res) => {
   }
 });
 
-// saare institutes dikhao
+// all institude select
 app.get('/institutes', async (req, res) => {
   try {
     const result = await pool.query('SELECT id, name, short_name, logo_url FROM institutes ORDER BY name');
@@ -150,8 +154,25 @@ app.get('/branches/:id/subjects', async (req, res) => {
 });
 
 
+// logged-in user ki jaankari
+app.get('/me', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, name, email, role FROM users WHERE id = $1',
+      [req.userId]
+    );
+    if (!result.rows[0]) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 
 
 // server ka darwaza number (port) 3000
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log('Server chal raha hai: ' + PORT));
+app.listen(PORT, () => console.log('Server is running.....: ' + PORT));

@@ -10,3 +10,11 @@ main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
 .card p { margin: 0; color: #555; font-size: 14px; }
 .back { background: none; border: none; color: #1f3a5f; cursor: pointer; font-size: 14px; margin-bottom: 12px; }
 .error { color: #b00020; }
+
+header { display: flex; justify-content: space-between; align-items: center; }
+#auth { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+#auth button { background: white; color: #1f3a5f; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+.form { display: flex; flex-direction: column; gap: 12px; max-width: 360px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.field input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+.form button { padding: 10px; background: #1f3a5f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; }

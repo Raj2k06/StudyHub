@@ -79,4 +79,109 @@ function showSubject(inst, branch, subject) {
   app.append(p);
 }
 
-showInstitutes();
+let currentUser = null;
+
+async function api(url, options = {}) {
+  const token = localStorage.getItem('token');
+  const headers = { ...(options.headers || {}) };
+  if (options.body) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+
+
+async function loadUser() {
+  if (!localStorage.getItem('token')) { currentUser = null; return; }
+  try {
+    currentUser = await api('/me');
+  } catch (err) {
+    localStorage.removeItem('token');
+    currentUser = null;
+  }
+}
+
+function makeButton(label, onClick) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function renderAuthBar() {
+  const box = document.getElementById('auth');
+  box.innerHTML = '';
+  if (currentUser) {
+    const name = document.createElement('span');
+    name.textContent = currentUser.name;
+    box.append(name, makeButton('Logout', logout));
+  } else {
+    box.append(makeButton('Login', showLogin));
+  }
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  currentUser = null;
+  renderAuthBar();
+  showInstitutes();
+}
+
+
+function makeField(label, type, name) {
+  const wrap = document.createElement('label');
+  wrap.className = 'field';
+  wrap.textContent = label;
+  const input = document.createElement('input');
+  input.type = type;
+  input.name = name;
+  input.required = true;
+  wrap.append(input);
+  return wrap;
+}
+
+function showLogin() {
+  crumbs.textContent = '';
+  app.innerHTML = '';
+  const h = document.createElement('h2');
+  h.textContent = 'Login';
+
+  const form = document.createElement('form');
+  form.className = 'form';
+  const btn = document.createElement('button');
+  btn.type = 'submit';
+  btn.textContent = 'Login';
+  const msg = document.createElement('p');
+  msg.className = 'error';
+  form.append(makeField('Email', 'email', 'email'), makeField('Password', 'password', 'password'), btn, msg);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.textContent = '';
+    try {
+      const data = await api('/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: form.email.value, password: form.password.value }),
+      });
+      localStorage.setItem('token', data.token);
+      await loadUser();
+      renderAuthBar();
+      showInstitutes();
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  });
+
+  app.append(h, form);
+}
+
+
+
+(async () => {
+  await loadUser();
+  renderAuthBar();
+  showInstitutes();
+})();

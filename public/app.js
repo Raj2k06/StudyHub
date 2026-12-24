@@ -71,12 +71,43 @@ async function showSubjects(inst, branch) {
   } catch (err) { showError(err); }
 }
 
-function showSubject(inst, branch, subject) {
+async function showSubject(inst, branch, subject) {
   crumbs.textContent = `${inst.short_name} › ${branch.short_name} › ${subject.code}`;
   setView(subject.name, () => showSubjects(inst, branch));
-  const p = document.createElement('p');
-  p.textContent = 'Syllabus, notes aur PYQ coming soon...';
-  app.append(p);
+  try {
+    const data = await getJSON(`/subjects/${subject.id}/resources`);
+
+    if (data.length === 0) {
+      const p = document.createElement('p');
+      p.textContent = 'No resources yet.';
+      app.append(p);
+      return;
+    }
+
+    const list = document.createElement('div');
+    list.className = 'list';
+    data.forEach(r => {
+      const item = document.createElement('div');
+      item.className = 'item';
+
+      const a = document.createElement('a');
+      a.textContent = r.title;
+      // sirf http/https links allow karo
+      if (/^https?:\/\//.test(r.file_url)) {
+        a.href = r.file_url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = r.type + (r.source === 'official' ? ' · official' : '');
+
+      item.append(a, tag);
+      list.append(item);
+    });
+    app.append(list);
+  } catch (err) { showError(err); }
 }
 
 let currentUser = null;

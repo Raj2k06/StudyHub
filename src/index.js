@@ -175,6 +175,24 @@ app.get('/me', requireAuth, async (req, res) => {
 });
 
 
+// ek subject ke saare active resources
+app.get('/subjects/:id/resources', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, title, type, unit, file_url, source, created_at
+       FROM resources
+       WHERE subject_id = $1 AND status = 'active'
+       ORDER BY type, unit, created_at DESC`,
+      [req.params.id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+
 
 // server ka darwaza number (port) 3000
 const PORT = process.env.PORT || 3000;

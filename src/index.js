@@ -4,7 +4,7 @@ require('dotenv').config();
 const express = require('express');
 
 // auth.js se requireAuth lo
-const requireAuth = require('./auth');
+const { requireAuth, requireAdmin } = require('./auth');
 
 //path: file ka address banane ka tool
 const path = require('path');
@@ -186,6 +186,42 @@ app.get('/subjects/:id/resources', async (req, res) => {
       [req.params.id]
     );
     res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+
+const RESOURCE_TYPES = ['syllabus', 'notes', 'pyq', 'other'];
+
+// naya resource add karna (sirf admin)
+app.post('/resources', requireAuth, requireAdmin, async (req, res) => {
+  const { subject_id, title, type, unit, file_url } = req.body;
+
+  if (!subject_id || !title || !type || !file_url) {
+    return res.status(400).json({ error: 'subject_id, title, type and file_url are required' });
+  }
+  if (!RESOURCE_TYPES.includes(type)) {
+    return res.status(400).json({ error: 'type must be one of: ' + RESOURCE_TYPES.join(', ') });
+  }
+  if (!/^https?:\/\//.test(file_url)) {
+    return res.status(400).json({ error: 'file_url must start with http:// or https://' });
+  }
+
+  try {
+    const subject = await pool.query('SELECT id FROM subjects WHERE id = $1', [subject_id]);
+    if (!subject.rows[0]) {
+      return res.status(404).json({ error: 'Subject not found' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO resources (subject_id, uploaded_by, title, type, unit, file_url, source)
+       VALUES ($1, $2, $3, $4, $5, $6, 'official')
+       RETURNING id, subject_id, title, type, unit, file_url, source`,
+      [subject_id, req.userId, title.trim(), type, unit || null, file_url]
+    );
+    res.status(201).json(result.rows[0]);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

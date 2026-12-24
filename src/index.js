@@ -46,6 +46,9 @@ app.post('/signup', async (req, res) => {
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'name, email aur password teeno chahiye' });
   }
+    if (password.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
 
   try {
     // password ko scramble karo

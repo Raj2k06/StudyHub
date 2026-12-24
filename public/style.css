@@ -23,3 +23,7 @@ header { display: flex; justify-content: space-between; align-items: center; }
 .item { background: white; padding: 14px 18px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
 .item a { color: #1f3a5f; font-weight: bold; text-decoration: none; }
 .tag { font-size: 12px; background: #e8eef6; color: #1f3a5f; padding: 3px 8px; border-radius: 10px; }
+
+
+.field select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; background: white; }
+.add-btn { margin: 0 0 14px; padding: 8px 14px; background: #1f3a5f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }

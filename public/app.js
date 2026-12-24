@@ -74,6 +74,14 @@ async function showSubjects(inst, branch) {
 async function showSubject(inst, branch, subject) {
   crumbs.textContent = `${inst.short_name} › ${branch.short_name} › ${subject.code}`;
   setView(subject.name, () => showSubjects(inst, branch));
+
+    // sirf admin ko ye button dikhega
+  if (currentUser && currentUser.role === 'admin') {
+    const addBtn = makeButton('+ Add resource', () => showAddResource(inst, branch, subject));
+    addBtn.className = 'add-btn';
+    app.append(addBtn);
+  }
+
   try {
     const data = await getJSON(`/subjects/${subject.id}/resources`);
 
@@ -249,7 +257,79 @@ function showSignup() {
   });
 
   app.append(h, form);
-}        
+}    
+
+function showAddResource(inst, branch, subject) {
+  crumbs.textContent = `${inst.short_name} › ${branch.short_name} › ${subject.code} › Add`;
+  app.innerHTML = '';
+
+  const back = document.createElement('button');
+  back.className = 'back';
+  back.textContent = '← Back';
+  back.addEventListener('click', () => showSubject(inst, branch, subject));
+
+  const h = document.createElement('h2');
+  h.textContent = 'Add resource to ' + subject.code;
+
+  const form = document.createElement('form');
+  form.className = 'form';
+
+  const titleField = makeField('Title', 'text', 'title');
+  const titleInput = titleField.querySelector('input');
+
+  // type chunne ka dropdown
+  const typeField = document.createElement('label');
+  typeField.className = 'field';
+  typeField.textContent = 'Type';
+  const typeSelect = document.createElement('select');
+  ['syllabus', 'notes', 'pyq', 'other'].forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = t;
+    typeSelect.append(opt);
+  });
+  typeField.append(typeSelect);
+
+  // unit optional hai
+  const unitField = makeField('Unit (optional, 1-10)', 'number', 'unit');
+  const unitInput = unitField.querySelector('input');
+  unitInput.required = false;
+  unitInput.min = 1;
+  unitInput.max = 10;
+
+  const urlField = makeField('Link (https://...)', 'url', 'url');
+  const urlInput = urlField.querySelector('input');
+
+  const btn = document.createElement('button');
+  btn.type = 'submit';
+  btn.textContent = 'Add';
+  const msg = document.createElement('p');
+  msg.className = 'error';
+
+  form.append(titleField, typeField, unitField, urlField, btn, msg);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.textContent = '';
+    try {
+      await api('/resources', {
+        method: 'POST',
+        body: JSON.stringify({
+          subject_id: subject.id,
+          title: titleInput.value,
+          type: typeSelect.value,
+          unit: unitInput.value ? Number(unitInput.value) : null,
+          file_url: urlInput.value,
+        }),
+      });
+      showSubject(inst, branch, subject);
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  });
+
+  app.append(back, h, form);
+}
 
 
 (async () => {

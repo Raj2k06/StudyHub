@@ -229,6 +229,28 @@ app.post('/resources', requireAuth, requireAdmin, async (req, res) => {
 });
 
 
+// resource hatana (sirf admin). Asal mein 'hidden' kar dete hain
+app.delete('/resources/:id', requireAuth, requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(400).json({ error: 'Invalid id' });
+  }
+
+  try {
+    const result = await pool.query(
+      "UPDATE resources SET status = 'hidden' WHERE id = $1 AND status = 'active' RETURNING id",
+      [id]
+    );
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Resource not found' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 
 // server ka darwaza number (port) 3000
 const PORT = process.env.PORT || 3000;

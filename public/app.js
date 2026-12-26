@@ -82,8 +82,10 @@ async function showSubject(inst, branch, subject) {
   crumbs.textContent = `${inst.short_name} › ${branch.short_name} › ${subject.code}`;
   setView(subject.name, () => showSubjects(inst, branch));
 
+  const isAdmin = currentUser && currentUser.role === 'admin';
+
   // sirf admin ko ye button dikhega
-  if (currentUser && currentUser.role === 'admin') {
+  if (isAdmin) {
     const addBtn = makeButton('+ Add resource', () => showAddResource(inst, branch, subject));
     addBtn.className = 'add-btn';
     app.append(addBtn);
@@ -137,6 +139,24 @@ async function showSubject(inst, branch, subject) {
           tag.textContent = tagText;
           item.append(tag);
         }
+
+        // admin ko delete button
+        if (isAdmin) {
+          const del = document.createElement('button');
+          del.className = 'del-btn';
+          del.textContent = 'Delete';
+          del.addEventListener('click', async () => {
+            if (!confirm('Delete "' + r.title + '"?')) return;
+            try {
+              await api('/resources/' + r.id, { method: 'DELETE' });
+              showSubject(inst, branch, subject);
+            } catch (err) {
+              alert(err.message);
+            }
+          });
+          item.append(del);
+        }
+
         list.append(item);
       });
 

@@ -29,3 +29,9 @@ header { display: flex; justify-content: space-between; align-items: center; }
 .add-btn { margin: 0 0 14px; padding: 8px 14px; background: #1f3a5f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
 
 .section-title { margin: 24px 0 10px; font-size: 17px; color: #1f3a5f; }
+
+
+
+.item a { flex: 1; }
+.del-btn { margin-left: 12px; padding: 4px 10px; background: #fff; color: #b00020; border: 1px solid #b00020; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.del-btn:hover { background: #b00020; color: #fff; }

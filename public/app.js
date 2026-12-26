@@ -25,7 +25,7 @@ function setView(heading, backFn) {
   if (backFn) {
     const b = document.createElement('button');
     b.className = 'back';
-    b.textContent = '← Wapas';
+    b.textContent = '← Back';
     b.addEventListener('click', backFn);
     app.append(b);
   }

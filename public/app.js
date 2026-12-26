@@ -379,6 +379,72 @@ function showAddResource(inst, branch, subject) {
 }
 
 
+// search result ki row se subject page kholna
+function openSubjectFromRow(r) {
+  const inst = { id: r.inst_id, short_name: r.inst_short, name: r.inst_name };
+  const branch = { id: r.branch_id, short_name: r.branch_short, name: r.branch_name };
+  const subject = { id: r.subject_id, code: r.subject_code, name: r.subject_name };
+  showSubject(inst, branch, subject);
+}
+
+async function showSearch(q) {
+  crumbs.textContent = 'Search';
+  const box = setView('Results for "' + q + '"', showInstitutes);
+  box.className = 'list';
+
+  try {
+    const data = await getJSON('/search?q=' + encodeURIComponent(q));
+
+    if (data.subjects.length === 0 && data.resources.length === 0) {
+      const p = document.createElement('p');
+      p.textContent = 'No results found.';
+      box.append(p);
+      return;
+    }
+
+    // subjects
+    data.subjects.forEach(r => {
+      box.append(makeCard(
+        r.subject_code,
+        r.subject_name + ' (' + r.inst_short + ' › ' + r.branch_short + ')',
+        () => openSubjectFromRow(r)
+      ));
+    });
+
+    // resources
+    data.resources.forEach(r => {
+      const item = document.createElement('div');
+      item.className = 'item';
+
+      const a = document.createElement('a');
+      a.textContent = r.title;
+      if (/^https?:\/\//.test(r.file_url)) {
+        a.href = r.file_url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = r.subject_code + (r.unit ? ' · Unit ' + r.unit : '');
+
+      const open = makeButton('Open subject', () => openSubjectFromRow(r));
+      open.className = 'link-btn';
+
+      item.append(a, tag, open);
+      box.append(item);
+    });
+  } catch (err) { showError(err); }
+}
+
+document.getElementById('search-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = document.getElementById('search-input').value.trim();
+  if (q.length < 2) return;
+  showSearch(q);
+});
+
+
 (async () => {
   await loadUser();
   renderAuthBar();

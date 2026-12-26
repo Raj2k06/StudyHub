@@ -252,6 +252,53 @@ app.delete('/resources/:id', requireAuth, requireAdmin, async (req, res) => {
 });
 
 
+// subjects aur resources mein search
+app.get('/search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (q.length < 2 || q.length > 100) {
+    return res.status(400).json({ error: 'Search text must be 2 to 100 characters' });
+  }
+
+  // % aur _ ko normal letter bana do, taaki koi wildcard se sab kuch na nikaal le
+  const pattern = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
+
+  try {
+    const subjects = await pool.query(
+      `SELECT s.id AS subject_id, s.code AS subject_code, s.name AS subject_name,
+              b.id AS branch_id, b.short_name AS branch_short, b.name AS branch_name,
+              i.id AS inst_id, i.short_name AS inst_short, i.name AS inst_name
+       FROM subjects s
+       JOIN branches b ON b.id = s.branch_id
+       JOIN institutes i ON i.id = b.institute_id
+       WHERE s.name ILIKE $1 OR s.code ILIKE $1
+       ORDER BY s.code
+       LIMIT 20`,
+      [pattern]
+    );
+
+    const resources = await pool.query(
+      `SELECT r.id, r.title, r.type, r.unit, r.file_url,
+              s.id AS subject_id, s.code AS subject_code, s.name AS subject_name,
+              b.id AS branch_id, b.short_name AS branch_short, b.name AS branch_name,
+              i.id AS inst_id, i.short_name AS inst_short, i.name AS inst_name
+       FROM resources r
+       JOIN subjects s ON s.id = r.subject_id
+       JOIN branches b ON b.id = s.branch_id
+       JOIN institutes i ON i.id = b.institute_id
+       WHERE r.status = 'active' AND r.title ILIKE $1
+       ORDER BY r.created_at DESC
+       LIMIT 20`,
+      [pattern]
+    );
+
+    res.json({ subjects: subjects.rows, resources: resources.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+
 // server ka darwaza number (port) 3000
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Server is running.....: ' + PORT));

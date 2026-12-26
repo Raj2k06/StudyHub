@@ -71,11 +71,18 @@ async function showSubjects(inst, branch) {
   } catch (err) { showError(err); }
 }
 
+const TYPE_LABELS = {
+  syllabus: 'Syllabus',
+  notes: 'Notes',
+  pyq: 'Previous Year Questions',
+  other: 'Other',
+};
+
 async function showSubject(inst, branch, subject) {
   crumbs.textContent = `${inst.short_name} › ${branch.short_name} › ${subject.code}`;
   setView(subject.name, () => showSubjects(inst, branch));
 
-    // sirf admin ko ye button dikhega
+  // sirf admin ko ye button dikhega
   if (currentUser && currentUser.role === 'admin') {
     const addBtn = makeButton('+ Add resource', () => showAddResource(inst, branch, subject));
     addBtn.className = 'add-btn';
@@ -92,29 +99,49 @@ async function showSubject(inst, branch, subject) {
       return;
     }
 
-    const list = document.createElement('div');
-    list.className = 'list';
-    data.forEach(r => {
-      const item = document.createElement('div');
-      item.className = 'item';
+    // har type ka alag section
+    Object.keys(TYPE_LABELS).forEach(type => {
+      const items = data.filter(r => r.type === type);
+      if (items.length === 0) return;
 
-      const a = document.createElement('a');
-      a.textContent = r.title;
-      // sirf http/https links allow karo
-      if (/^https?:\/\//.test(r.file_url)) {
-        a.href = r.file_url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-      }
+      const heading = document.createElement('h3');
+      heading.className = 'section-title';
+      heading.textContent = TYPE_LABELS[type];
 
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = r.type + (r.source === 'official' ? ' · official' : '');
+      const list = document.createElement('div');
+      list.className = 'list';
 
-      item.append(a, tag);
-      list.append(item);
+      items.forEach(r => {
+        const item = document.createElement('div');
+        item.className = 'item';
+
+        const a = document.createElement('a');
+        a.textContent = r.title;
+        // sirf http/https links allow karo
+        if (/^https?:\/\//.test(r.file_url)) {
+          a.href = r.file_url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
+        item.append(a);
+
+        // tag mein unit aur official dikhao
+        const tagText = [
+          r.unit ? 'Unit ' + r.unit : null,
+          r.source === 'official' ? 'official' : null,
+        ].filter(Boolean).join(' · ');
+
+        if (tagText) {
+          const tag = document.createElement('span');
+          tag.className = 'tag';
+          tag.textContent = tagText;
+          item.append(tag);
+        }
+        list.append(item);
+      });
+
+      app.append(heading, list);
     });
-    app.append(list);
   } catch (err) { showError(err); }
 }
 

@@ -27,3 +27,5 @@ header { display: flex; justify-content: space-between; align-items: center; }
 
 .field select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; background: white; }
 .add-btn { margin: 0 0 14px; padding: 8px 14px; background: #1f3a5f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+
+.section-title { margin: 24px 0 10px; font-size: 17px; color: #1f3a5f; }
